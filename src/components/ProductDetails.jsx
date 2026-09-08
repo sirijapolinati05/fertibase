@@ -78,6 +78,68 @@ export function isStageActiveForProduct(stageInput, targetStage) {
   return new RegExp(`\\b${target}\\b`, "i").test(stageStr);
 }
 
+/**
+ * Determines stage active status.
+ * Uses cropStage FIRST if present/non-empty; falls back to applicationStage keyword matching if cropStage is empty.
+ *
+ * @param {string|Array} cropStageInput - Explicit cropStage from admin
+ * @param {string|Array} applicationStageInput - Existing applicationStage text fallback
+ * @param {string} targetStage - Target stage name ("Vegetative", "Flowering", "Fruiting", or "Yield")
+ * @returns {boolean} Whether the stage is active
+ */
+export function getIsTimelineStageActive(cropStageInput, applicationStageInput, targetStage) {
+  if (cropStageInput) {
+    let rawStr = "";
+    if (Array.isArray(cropStageInput)) {
+      rawStr = cropStageInput.join(" ");
+    } else if (typeof cropStageInput === "string") {
+      const trimmed = cropStageInput.trim();
+      if (trimmed.startsWith("[")) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            rawStr = parsed.join(" ");
+          } else {
+            rawStr = trimmed;
+          }
+        } catch (e) {
+          rawStr = trimmed;
+        }
+      } else {
+        rawStr = trimmed;
+      }
+    } else {
+      rawStr = String(cropStageInput);
+    }
+
+    const cropStageStr = rawStr.toLowerCase().trim();
+
+    if (cropStageStr !== "") {
+      if (/\b(all stages?|all|throughout|entire)\b/i.test(cropStageStr)) {
+        return true;
+      }
+
+      const target = targetStage.toLowerCase();
+      if (target === "vegetative") {
+        return /\bvegetative\b/i.test(cropStageStr);
+      }
+      if (target === "flowering") {
+        return /\bflowering\b/i.test(cropStageStr);
+      }
+      if (target === "fruiting") {
+        return /\bfruiting\b/i.test(cropStageStr);
+      }
+      if (target === "yield") {
+        return /\b(yield|maturity)\b/i.test(cropStageStr);
+      }
+
+      return new RegExp(`\\b${target}\\b`, "i").test(cropStageStr);
+    }
+  }
+
+  return isStageActiveForProduct(applicationStageInput, targetStage);
+}
+
 export default function ProductDetails() {
   const { id } = useParams();
   const { t } = useTranslation();
@@ -163,7 +225,8 @@ export default function ProductDetails() {
   const productDescription =
     product.description || product.overview || "No description available for this product.";
 
-  // Real applicationStage data from application_timing column
+  // Real cropStage & applicationStage data
+  const realCropStage = product.cropStage || null;
   const realApplicationStage = product.applicationStage || "";
   const displayApplicationStage =
     realApplicationStage && realApplicationStage.trim() !== ""
@@ -268,29 +331,137 @@ export default function ProductDetails() {
     }
   ];
 
-  const hasAnyActiveStage =
-    realApplicationStage &&
-    realApplicationStage.trim() !== "" &&
-    timelineStages.some((stg) => isStageActiveForProduct(realApplicationStage, stg.name));
+  const hasAnyActiveStage = timelineStages.some((stg) =>
+    getIsTimelineStageActive(realCropStage, realApplicationStage, stg.name)
+  );
 
-  // Safely normalize key_highlights list from key_highlights column
-  const rawHighlights = product.keyHighlights || product.key_highlights || product.techInfo;
-  const highlightsList = Array.isArray(rawHighlights)
-    ? rawHighlights.map((item) => {
-        if (typeof item === "object" && item !== null) {
-          return item.desc || item.value || item.label || JSON.stringify(item);
-        }
-        return String(item);
-      }).filter(Boolean)
-    : [];
+// Safely normalize and clean key_highlights
+const rawHighlights =
+  product.keyHighlights ||
+  product.key_highlights ||
+  product.techInfo;
+
+const highlightsList = (() => {
+  if (!rawHighlights) return [];
+
+  const items = Array.isArray(rawHighlights)
+    ? rawHighlights
+    : [rawHighlights];
+
+  const cleaned = items
+    .map((item) => {
+      if (typeof item === "object" && item !== null) {
+        return String(
+          item.desc ||
+          item.value ||
+          item.label ||
+          item.title ||
+          JSON.stringify(item)
+        )
+          .replace(/\*\*/g, "")
+          .replace(/\r/g, "")
+          .trim();
+      }
+
+      return String(item)
+        .replace(/\*\*/g, "")
+        .replace(/\r/g, "")
+        .trim();
+    })
+    .filter(Boolean);
+
+  const merged = [];
+
+  cleaned.forEach((item) => {
+    // If an item is a continuation fragment such as:
+    // "fruiting"
+    // "and grain development"
+    // merge it with the previous highlight.
+    if (
+      merged.length > 0 &&
+      /^[a-z]/.test(item)
+    ) {
+      const previous = merged[merged.length - 1];
+
+      if (typeof previous === "string") {
+        const separator = /[,;:]$/.test(previous) ? " " : ", ";
+        merged[merged.length - 1] =
+          previous + separator + item;
+        return;
+      }
+    }
+
+    merged.push(item);
+  });
+
+  return merged;
+})();
 
   // Safely normalize benefits list from crop_benefits column
-  const rawBenefits = product.cropBenefits || product.benefits;
-  const benefitsList = Array.isArray(rawBenefits)
+const rawBenefits = product.cropBenefits || product.benefits;
+
+const benefitsList = (() => {
+  if (!rawBenefits) return [];
+
+  const items = Array.isArray(rawBenefits)
     ? rawBenefits
-    : rawBenefits
-    ? [rawBenefits]
-    : [];
+    : [rawBenefits];
+
+  const cleaned = items
+    .map((item) => {
+      if (typeof item === "object" && item !== null) {
+        return item;
+      }
+
+      let s = String(item)
+        .replace(/\*\*/g, "")
+        .replace(/\r/g, "")
+        .trim();
+
+      if (
+        (s.startsWith('"') && s.endsWith('"')) ||
+        (s.startsWith("'") && s.endsWith("'"))
+      ) {
+        s = s.slice(1, -1).trim();
+      }
+
+      return s;
+    })
+    .filter(Boolean);
+
+  const merged = [];
+
+  cleaned.forEach((item) => {
+    if (typeof item !== "string") {
+      merged.push(item);
+      return;
+    }
+
+    // Merge fragments that were incorrectly split from the previous item.
+    // Example:
+    // "Enhances flowering"
+    // "fruiting"
+    // "and grain development"
+    // becomes:
+    // "Enhances flowering, fruiting, and grain development"
+    if (
+      merged.length > 0 &&
+      /^[a-z]/.test(item)
+    ) {
+      const previous = merged[merged.length - 1];
+
+      if (typeof previous === "string") {
+        const separator = /[,;:]$/.test(previous) ? " " : ", ";
+        merged[merged.length - 1] = previous + separator + item;
+        return;
+      }
+    }
+
+    merged.push(item);
+  });
+
+  return merged;
+})();
 
   // Approved exact 5 demo FAQ items with exact icons (Smile, Layers, CreditCard, UserPlus, Wallet) and exact text
   const demoFaqs = [
@@ -620,7 +791,7 @@ export default function ProductDetails() {
 
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10">
                       {timelineStages.map((stg, idx) => {
-                        const active = isStageActiveForProduct(realApplicationStage, stg.name);
+                        const active = getIsTimelineStageActive(realCropStage, realApplicationStage, stg.name);
                         return (
                           <div key={idx} className="flex flex-col items-center text-center">
                             <div

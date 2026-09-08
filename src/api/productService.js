@@ -6,7 +6,26 @@ import { api } from './api';
 const parseArray = (value) => {
   if (!value) return [];
 
-  if (Array.isArray(value)) return value;
+  const cleanItem = (item) => {
+    if (typeof item === "string") {
+      let s = item.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+      if (
+        (s.startsWith('"') && s.endsWith('"')) ||
+        (s.startsWith("'") && s.endsWith("'"))
+      ) {
+        s = s.slice(1, -1).trim();
+      }
+      return s;
+    }
+    return item;
+  };
+
+  // Already an array
+  if (Array.isArray(value)) {
+    return value
+      .map(cleanItem)
+      .filter(Boolean);
+  }
 
   if (typeof value === "string") {
     const trimmed = value.trim();
@@ -15,26 +34,38 @@ const parseArray = (value) => {
     try {
       const parsed = JSON.parse(trimmed);
 
-      if (Array.isArray(parsed)) return parsed;
-
-      if (typeof parsed === "string") {
+      if (Array.isArray(parsed)) {
         return parsed
-          .split("\n")
-          .map(item => item.trim())
+          .map(cleanItem)
           .filter(Boolean);
       }
 
-      return [parsed];
+      if (typeof parsed === "string") {
+        // Try second JSON parse in case of double-JSON encoded string
+        try {
+          const secondParsed = JSON.parse(parsed);
+          if (Array.isArray(secondParsed)) {
+            return secondParsed
+              .map(cleanItem)
+              .filter(Boolean);
+          }
+        } catch {
+          // Fall back to newline split below
+        }
+
+        return parsed
+          .split("\n")
+          .map(cleanItem)
+          .filter(Boolean);
+      }
+
+      return [cleanItem(parsed)];
     } catch {
       // Continue below for legacy database format
     }
 
     // Handle legacy format:
     // [Item 1,Item 2,Item 3]
-    //
-    // These records were stored without quotes around each item.
-    // We use the known pattern of the product data rather than
-    // splitting every comma, so commas inside sentences are preserved.
     if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
       const inner = trimmed.slice(1, -1).trim();
 
@@ -42,18 +73,18 @@ const parseArray = (value) => {
 
       return inner
         .split(/,(?=[A-Z])/)
-        .map(item => item.trim())
+        .map(cleanItem)
         .filter(Boolean);
     }
 
     // Handle newline-separated values
     return trimmed
       .split("\n")
-      .map(item => item.trim())
+      .map(cleanItem)
       .filter(Boolean);
   }
 
-  return [value];
+  return [cleanItem(value)];
 };
 const transformProduct = (p) => ({
   id: p.id,
@@ -94,6 +125,11 @@ image_url: p.image_url
     p.applicationStage ||
     p.application_stage ||
     p.applicationTiming,
+  cropStage:
+    p.crop_stage ||
+    p.cropStage ||
+    p.crop_stages ||
+    null,
 
   // Structured data
   keyHighlights: parseArray(p.key_highlights || p.techInfo),
