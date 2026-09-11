@@ -1,7 +1,6 @@
-import { InlineWidget } from "react-calendly";
 import { useState } from "react";
 import { motion } from "framer-motion";
-import { Mail, Phone, MapPin, Clock, Calendar } from "lucide-react";
+import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { useTranslation } from "../i18n/useTranslation";
 
 const CONTACT_UI_COPY = {
@@ -90,68 +89,70 @@ const CONTACT_UI_COPY = {
 
 export default function Contact() {
   const { language, t } = useTranslation();
-  const [showScheduling, setShowScheduling] = useState(false);
+  const [submittedSuccess, setSubmittedSuccess] = useState(false);
   const [formData, setFormData] = useState({
-  full_name: "",
-  email: "",
-  phone: "",
-  message: "",
-});
-const [submitting, setSubmitting] = useState(false);
+    full_name: "",
+    email: "",
+    phone: "",
+    message: "",
+  });
+  const [submitting, setSubmitting] = useState(false);
 
-const contactText = (key, fallback = "") =>
-  CONTACT_UI_COPY[language]?.[key] || t(key, fallback);
+  const contactText = (key, fallback = "") =>
+    CONTACT_UI_COPY[language]?.[key] || t(key, fallback);
 
-const contactHeadingText =
-  language === "en"
-    ? null
-    : contactText("contact_heading_full", "Contact FertiBase");
+  const contactHeadingText =
+    language === "en"
+      ? null
+      : contactText("contact_heading_full", "Contact FertiBase");
 
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setSubmitting(true);
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    setSubmittedSuccess(false);
 
-  try {
-    const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-    const response = await fetch(`${apiUrl}/contact`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        full_name: formData.full_name,
-        email: formData.email,
-        phone: formData.phone,
-        message: formData.message,
-      }),
-    });
+    try {
+      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+      const response = await fetch(`${apiUrl}/contact`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          full_name: formData.full_name,
+          email: formData.email,
+          phone: formData.phone,
+          message: formData.message,
+        }),
+      });
 
-    if (!response.ok) {
-      throw new Error("Failed to send message");
-    }
+      if (!response.ok) {
+        throw new Error("Failed to send message");
+      }
 
-    // 3. Reset form
-    setFormData({
-      full_name: "",
-      email: "",
-      phone: "",
-      message: "",
-    });
-
-    // 4. Open Schedule Meeting (Calendly)
-    setShowScheduling(true);
-  } catch (err) {
+      // Reset form & show clean success notification
+      setFormData({
+        full_name: "",
+        email: "",
+        phone: "",
+        message: "",
+      });
+      setSubmittedSuccess(true);
+      setTimeout(() => {
+        setSubmittedSuccess(false);
+      }, 5000);
+    } catch (err) {
       console.error(err);
       alert(
-      contactText(
-        "contact_form_error",
-        "Failed to send message. Please try again."
-      )
-    );
-  } finally {
-    setSubmitting(false);
-  }
-};
+        contactText(
+          "contact_form_error",
+          "Failed to send message. Please try again."
+        )
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
 
   return (
@@ -342,9 +343,36 @@ const handleSubmit = async (e) => {
   bg-[radial-gradient(circle_at_80%_20%,rgba(116,26,28,0.06),transparent_60%)]
   pointer-events-none
 " />
-          <h2 className="text-2xl font-bold text-primary-700 mb-8">
+          <h2 className="text-2xl font-bold text-primary-700 mb-6">
             {contactText("contact_send_message", "Send Us a Message")}
           </h2>
+
+          {submittedSuccess && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              className="mb-6 p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-800 text-sm font-medium flex items-center justify-between gap-3 shadow-sm"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-lg font-bold text-emerald-600">✓</span>
+                <span>
+                  {contactText(
+                    "contact_form_success",
+                    "Thank you! Your message has been sent successfully. Our team will contact you shortly."
+                  )}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSubmittedSuccess(false)}
+                className="text-emerald-600 hover:text-emerald-900 font-bold text-base px-2 py-1"
+                title="Close"
+              >
+                ✕
+              </button>
+            </motion.div>
+          )}
 
           <div className="space-y-6">
   {/* Full Name */}
@@ -479,89 +507,6 @@ const handleSubmit = async (e) => {
 </div>
         </motion.form>
       </div>
-      {/* Schedule Meeting – Full Width */}
-<section className="py-20 bg-soil-light">
-  <div className="max-w-4xl mx-auto px-6 text-center">
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="
-  group relative
-  bg-white/70 backdrop-blur-2xl
-  border border-[#E8D5C9]/60
-  rounded-3xl p-10
-  shadow-xl
-  transition-all duration-700
-  hover:-translate-y-2
-  hover:shadow-[0_40px_80px_-30px_rgba(116,26,28,0.4)]
-  overflow-hidden
-"
-    >
-      <h2 className="text-3xl md:text-4xl font-extrabold text-[#6B412E] mb-4">
-        {contactText("contact_schedule_heading", "Schedule a Meeting")}
-      </h2>
-
-      <p className="text-black text-lg font-medium mb-8 max-w-2xl mx-auto">
-        {contactText(
-          "contact_schedule_subtitle",
-          "Book a time that works best for you. Our agricultural experts are ready to help."
-        )}
-      </p>
-
-      <div className="flex justify-center">
-        <button
-          onClick={() => setShowScheduling(true)}
-          className="
-            bg-[#6B412E]
-            hover:bg-[#5e1416]
-            text-white
-            px-10 py-4
-            rounded-xl
-            font-semibold
-            shadow-md
-            transition-all
-            flex items-center gap-3
-          "
-        >
-          <Calendar className="h-6 w-6" />
-          {contactText("contact_schedule_cta", "Schedule Meeting Now")}
-        </button>
-      </div>
-    </motion.div>
-  </div>
-</section>
-      {showScheduling && (
-  <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-    <div className="relative w-full max-w-4xl h-[600px] bg-white rounded-2xl shadow-2xl overflow-hidden">
-
-      {/* Close Button */}
-      <button
-        onClick={() => setShowScheduling(false)}
-        className="absolute top-4 right-4 z-10
-        bg-[#6B412E] hover:bg-[#5e1416]
-        text-white rounded-full w-9 h-9
-        flex items-center justify-center
-        shadow-md transition"
-      >
-        ×
-      </button>
-
-      {/* Calendly Widget */}
-      <InlineWidget
-        url="https://calendly.com/shriyafertibase/new-meeting"
-        styles={{ height: "100%", width: "100%" }}
-        pageSettings={{
-          backgroundColor: "ffffff",
-          hideEventTypeDetails: false,
-          hideLandingPageDetails: false,
-          primaryColor: "741A1C",
-          textColor: "1a1a1a",
-        }}
-      />
-    </div>
-  </div>
-)}
     </div>
   );
 }

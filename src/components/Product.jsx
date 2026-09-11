@@ -1,4 +1,4 @@
-// Products.jsx – Supabase powered (FINAL)
+// Products.jsx – PostgreSQL/FastAPI powered (FINAL)
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowRight, Loader2, Search } from "lucide-react";
@@ -89,7 +89,7 @@ const sectionRef = useRef(null);
     );
   }, [categoryOptions, requestedCategory]);
 
-  /* ---------------- FETCH PRODUCTS ---------------- */
+
 
   useEffect(() => {
   const fetchProducts = async () => {
@@ -104,7 +104,24 @@ const sectionRef = useRef(null);
     }
   };
 
+  // Initial fetch
   fetchProducts();
+
+  // Auto-refresh every 8 seconds so new products from admin appear quickly
+  const pollInterval = setInterval(fetchProducts, 8000);
+
+  // Also refresh immediately when user comes back to this tab
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === 'visible') {
+      fetchProducts();
+    }
+  };
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+
+  return () => {
+    clearInterval(pollInterval);
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+  };
   }, []);
   /* ---------------- CATEGORY COUNTS ---------------- */
 

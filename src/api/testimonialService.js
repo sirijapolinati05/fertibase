@@ -1,5 +1,5 @@
 /**
- * Transform Supabase testimonial → UI-friendly format
+ * Transform backend testimonial → UI-friendly format
  */
 const transformTestimonial = (t) => ({
   id: t.id,

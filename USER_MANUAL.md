@@ -17,7 +17,7 @@
 The navbar appears across all pages and contains the following navigation links:
 
 | Link | Destination Page |
-|------|-----------------|
+|------|-----------------| 
 | **Home** | Landing page with hero, announcements, and company highlights |
 | **Product** | Product catalog with search and category filters |
 | **Resources** | Educational materials, webinars, guides, and marketing assets |
@@ -338,7 +338,7 @@ npm run dev
 npm run build
 ```
 
-- **Environment:** Configure `.env` file in the project root with environment variables (Supabase keys, API endpoints, etc.). Never commit secrets.
+- **Environment:** Configure `.env` file in the project root with environment variables (`VITE_API_BASE_URL`, etc.). Never commit secrets.
 
 ### Project Structure
 
@@ -362,16 +362,14 @@ src/
 │   ├── FarmerStories.jsx   # Success stories section
 │   └── ScrollToTop.jsx     # Utility component
 ├── api/                     # API service modules
-│   ├── supabaseClient.js   # Supabase configuration
-│   ├── productService.js   # Product fetches
-│   ├── careerService.js    # Career/job fetches
-│   ├── testimonialService.js # Testimonials/stories
+│   ├── productService.js   # Product fetches (PostgreSQL via FastAPI)
+│   ├── careerService.js    # Career/job fetches (PostgreSQL via FastAPI)
+│   ├── testimonialService.js # Testimonials/stories (PostgreSQL via FastAPI)
 │   └── api.js              # Shared API utilities
 ├── data/
 │   └── productsData.js     # Product catalog data
 ├── lib/
-│   ├── latestUpdates.js    # Announcements data
-│   └── supabaseClient.js   # Supabase client
+│   └── latestUpdates.js    # Announcements data
 ├── config/
 │   └── images.js           # Image asset mappings
 ├── App.jsx                 # Main app component
@@ -383,7 +381,6 @@ public/
 └── posters/                # Resource image assets
 
 data/                        # Data files directory
-supabase/                    # Supabase configurations
 ```
 
 ### Key Technologies
@@ -391,7 +388,7 @@ supabase/                    # Supabase configurations
 - **React (JSX):** UI component framework
 - **Vite:** Build tool and dev server
 - **Tailwind CSS:** Utility-first CSS framework
-- **Supabase:** Backend-as-a-Service (database, authentication)
+- **FastAPI + PostgreSQL:** Backend API and database (via SQLAlchemy)
 - **ESLint:** Code quality linter
 - **PostCSS:** CSS processing
 
@@ -401,20 +398,19 @@ supabase/                    # Supabase configurations
 
 ### Managing Products
 
-**File:** `src/data/productsData.js` or `data/productsData.js`
+**File:** Admin panel at `https://admin.fertibase.in` or via API
 
 **To add/edit products:**
-1. Edit the products data file
-2. Add new product object with fields:
-   - `id` — unique identifier
+1. Log in to the Fertibase Admin panel
+2. Navigate to the Products section
+3. Add/edit product with fields:
    - `name` — product name
-   - `category` — one of: All, Biofertilizer, Organic Biofertilizer, Liquid Fertilizer, Straight Micronutrient, Beneficial Element Fertilizer
+   - `category` — one of: Biofertilizer, Organic Biofertilizer, Liquid Fertilizer, Straight Micronutrient, Beneficial Element Fertilizer
    - `description` — product description
-   - `image` — image file path
+   - `image` — product image upload
    - `price` (optional) — product price
-   - `uses` — recommended uses
-   - `dosage` (optional) — application instructions
-3. Run `npm run dev` to see changes
+   - `recommended_dosage` — application instructions
+4. Changes appear on the website immediately
 
 ### Managing Resources
 
@@ -446,11 +442,12 @@ supabase/                    # Supabase configurations
 
 ### Managing Career Postings
 
-**File:** Supabase database or `src/data` (if local)
+**Source:** Fertibase Admin panel → Jobs section (stored in PostgreSQL)
 
 **To add job postings:**
-1. Access career data source (Supabase dashboard or local file)
-2. Add job record with:
+1. Log in to the Fertibase Admin panel
+2. Navigate to the Jobs section
+3. Add job record with:
    - `id` — unique job ID
    - `title` — job title
    - `department` — department/team
@@ -459,7 +456,7 @@ supabase/                    # Supabase configurations
    - `description` — full job description
    - `requirements` — required qualifications
    - `benefits` — job benefits
-3. Sync with frontend by rebuilding
+4. Jobs appear on the public website automatically
 
 ### Managing Images & Assets
 
@@ -484,11 +481,11 @@ supabase/                    # Supabase configurations
 - Subject (required, text)
 - Message (required, textarea)
 
-**Submission target:** Configured endpoint in `src/api/api.js` or Supabase table
+**Submission target:** FastAPI backend endpoint `/api/contact` → stored in PostgreSQL
 
 **Client-side validation:** Name, email, message must be non-empty
 
-**Server-side validation:** Required (implement in backend)
+**Server-side validation:** Handled by FastAPI backend
 
 ### Job Application Form (ApplyForm)
 
@@ -501,47 +498,45 @@ supabase/                    # Supabase configurations
 - CV/Resume (required, file upload)
 - Cover Letter (optional, textarea)
 
-**Submission target:** `src/api/careerService.js` endpoint or Supabase table
+**Submission target:** FastAPI backend endpoint `/api/applications/apply` → stored in PostgreSQL
 
 **Client-side validation:** All required fields must be filled; file size limits enforced
 
-**Server-side validation:** Required (implement in backend)
+**Server-side validation:** Handled by FastAPI backend
 
 ---
 
 ## API & Integration Reference
 
-### Supabase Configuration
+### Backend API Configuration
 
-**Client setup file:** `src/api/supabaseClient.js`
+**Backend:** FastAPI running at `VITE_API_BASE_URL` (e.g., `http://localhost:5000/api`)
 
-**Environment variables required:**
-- `VITE_SUPABASE_URL` — Supabase project URL
-- `VITE_SUPABASE_ANON_KEY` — Supabase anon key
+**Database:** PostgreSQL (`fertibase_admin` database)
 
-**Tables expected:**
+**Environment variable required:**
+- `VITE_API_BASE_URL` — FastAPI backend URL (e.g., `https://admin-backend.fertibase.in/api`)
+
+**Tables in PostgreSQL:**
 - `products` — product catalog
-- `careers` — job postings
+- `jobs` — job postings
 - `testimonials` — farmer stories
 - `resources` — educational materials
-- `contacts` — submitted contact form data
-- `applications` — job application submissions
+- `contact_messages` — submitted contact form data
+- `job_applications` — job application submissions
 
 ### API Service Modules
 
 **File:** `src/api/productService.js`
-- `fetchProducts()` — Get all products
-- `fetchProductById(id)` — Get single product
-- `searchProducts(query)` — Search by name/description
+- `getProducts()` — Get all products from PostgreSQL
+- `getProductById(id)` — Get single product
 
 **File:** `src/api/careerService.js`
-- `fetchCareers()` — Get all job listings
-- `fetchCareerById(id)` — Get job details
-- `submitApplication(formData)` — Submit application
+- `getCareers()` — Get all job listings from PostgreSQL
+- `getJobById(id)` — Get job details
 
 **File:** `src/api/testimonialService.js`
-- `fetchTestimonials()` — Get farmer stories
-- `fetchTestimonialsByCategory(category)` — Filter stories
+- `getTestimonials()` — Get farmer stories from PostgreSQL
 
 **File:** `src/api/api.js`
 - `submitContactForm(formData)` — Submit contact request
@@ -572,9 +567,7 @@ npm run build
 5. Deploy
 
 **Environment variables to configure on host:**
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- Any additional API endpoints
+- `VITE_API_BASE_URL` — FastAPI backend URL
 
 ---
 
@@ -602,8 +595,8 @@ npm run build
 | Issue | Solution |
 |-------|----------|
 | Dev server won't start | Run `npm install` then `npm run dev`; check for port conflicts or missing env vars |
-| Products not displaying | Verify `productsData.js` is populated; check browser console for errors |
-| Forms not submitting | Check `.env` Supabase config; inspect Network tab for failed requests; verify backend endpoints |
+| Products not displaying | Check that the FastAPI backend is running; verify `VITE_API_BASE_URL` in `.env`; check browser console |
+| Forms not submitting | Verify backend is running; inspect Network tab for failed requests; check `VITE_API_BASE_URL` |
 | Images not loading | Confirm file paths in `config/images.js`; check `public/` and `src/assets/` directories |
 | Build fails | Run `npm install` to ensure dependencies; check for syntax errors in components |
 | Styling issues | Clear browser cache; rebuild Tailwind CSS with `npm run build` |
@@ -613,13 +606,13 @@ npm run build
 ## FAQ
 
 **Q: How do I add a new product category?**
-- A: Edit the category filter list in `ProductsPage.jsx` and update `productsData.js` with new category values.
+- A: Edit the category filter list in `ProductsPage.jsx` and add products via the Admin panel with the new category value.
 
 **Q: Can I change the navbar links?**
 - A: Yes, edit `src/components/Navbar.jsx` to add/remove navigation links and routes.
 
 **Q: How are farmer stories displayed?**
-- A: Testimonials are fetched via `testimonialService.js` and displayed in `FarmerStories.jsx` component.
+- A: Testimonials are fetched from PostgreSQL via `testimonialService.js` and displayed in `FarmerStories.jsx` component.
 
 **Q: Can I host the site on my own server?**
 - A: Yes, build with `npm run build` and serve the `dist/` folder using any static web server (Apache, Nginx, etc.).
@@ -633,7 +626,9 @@ npm run build
 
 - **Component:** Reusable React UI element
 - **Service module:** File that handles API calls and data fetching
-- **Supabase:** Backend-as-a-Service platform for database and authentication
+- **FastAPI:** Python web framework used for the Fertibase backend API
+- **PostgreSQL:** Relational database storing all Fertibase data
+- **SQLAlchemy:** Python ORM used to interact with PostgreSQL
 - **Vite:** Modern JavaScript build tool
 - **Tailwind CSS:** Utility-first CSS framework
 - **JSX:** JavaScript XML syntax for React components
@@ -651,6 +646,6 @@ npm run build
 4. Review code in `src/api/` and `src/components/` for service implementations
 
 **Maintenance schedule:**
-- Monthly: Review and update product/resource data
+- Monthly: Review and update product/resource data via Admin panel
 - Quarterly: Dependency updates and security audits
 - As needed: Bug fixes and feature enhancements

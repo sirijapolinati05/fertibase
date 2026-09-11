@@ -87,6 +87,9 @@ const parseArray = (value) => {
   return [cleanItem(value)];
 };
 
+const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+const SERVER_BASE = API_BASE.replace(/\/api\/?$/, "");
+
 const transformProduct = (p) => ({
   id: p.id,
 
@@ -97,24 +100,20 @@ const transformProduct = (p) => ({
   price: p.price,
   stock: p.stock,
 
-  // Media
-  image: p.image_url
-    ? (
-        p.image_url.startsWith('http') ||
-        p.image_url.startsWith('data:')
-          ? p.image_url
-          : `http://localhost:5000${p.image_url}`
-      )
-    : p.image,
+  // Media - fix image URL: only prepend backend base for relative paths
+  image: (() => {
+    const url = p.image_url || p.image;
+    if (!url) return '/placeholder.png';
+    if (url.startsWith('http') || url.startsWith('data:')) return url;
+    return `${SERVER_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+  })(),
 
-  image_url: p.image_url
-    ? (
-        p.image_url.startsWith('http') ||
-        p.image_url.startsWith('data:')
-          ? p.image_url
-          : `http://localhost:5000${p.image_url}`
-      )
-    : p.image,
+  image_url: (() => {
+    const url = p.image_url || p.image;
+    if (!url) return '/placeholder.png';
+    if (url.startsWith('http') || url.startsWith('data:')) return url;
+    return `${SERVER_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
+  })(),
 
   // Content sections
   overview: p.description || p.overview,

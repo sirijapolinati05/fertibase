@@ -38,7 +38,7 @@ function SectionHeading({ children }) {
 
 /**
  * Derives whether a specific crop-cycle stage should be active/checked based on
- * the real applicationStage string from Supabase product data.
+ * the real applicationStage string from backend product data.
  * Uses regex word boundaries (\b) to avoid partial substring false positives.
  *
  * @param {string|Array} stageInput - The applicationStage value
