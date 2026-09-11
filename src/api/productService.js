@@ -1,73 +1,176 @@
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api$/, "");
+import { api } from './api';
 
-const getImageUrl = (url) => {
-  if (!url) return "/placeholder.png";
-  if (url.startsWith("http")) return url;
-  return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+/**
+ * Map backend product → UI-friendly product
+ */
+const parseArray = (value) => {
+  if (!value) return [];
 
-const transformProduct = (p) => {
-  // Parse JSON strings back to arrays if needed
-  const parseJson = (val) => {
-    try { return typeof val === 'string' ? JSON.parse(val) : val; }
-    catch(e) { return []; }
+  const cleanItem = (item) => {
+    if (typeof item === "string") {
+      let s = item.replace(/\*\*/g, "").replace(/\s+/g, " ").trim();
+      if (
+        (s.startsWith('"') && s.endsWith('"')) ||
+        (s.startsWith("'") && s.endsWith("'"))
+      ) {
+        s = s.slice(1, -1).trim();
+      }
+      return s;
+    }
+    return item;
   };
 
-  return {
-    id: p.id,
-    name: p.name,
-    category: p.category,
-    status: 'Active', // Assume active if coming from backend, or map it if it exists
-    price: null, // Backend doesn't have price currently
-    stock: null,
+  // Already an array
+  if (Array.isArray(value)) {
+    return value
+      .map(cleanItem)
+      .filter(Boolean);
+  }
 
-    image: getImageUrl(p.image_url),
-    video: null,
+  if (typeof value === "string") {
+    const trimmed = value.trim();
 
-    metaTitle: p.name,
-    metaKeywords: p.category,
+    // Handle valid JSON arrays
+    try {
+      const parsed = JSON.parse(trimmed);
 
-    overview: p.description,
-    whatIs: p.description, // Map to what fits best
-    howItWorks: p.application_details,
-    whyChoose: p.product_advantages,
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map(cleanItem)
+          .filter(Boolean);
+      }
 
-    benefits: parseJson(p.crop_benefits),
-    dosage: [{ method: p.application_timing, dose: p.recommended_dosage }],
-    crops: parseJson(p.recommended_crops),
-    techInfo: parseJson(p.key_highlights),
-    packSizes: [],
-    faqs: [],
+      if (typeof parsed === "string") {
+        // Try second JSON parse in case of double-JSON encoded string
+        try {
+          const secondParsed = JSON.parse(parsed);
+          if (Array.isArray(secondParsed)) {
+            return secondParsed
+              .map(cleanItem)
+              .filter(Boolean);
+          }
+        } catch {
+          // Fall back to newline split below
+        }
 
-    createdAt: p.created_at,
-  };
+        return parsed
+          .split("\n")
+          .map(cleanItem)
+          .filter(Boolean);
+      }
+
+      return [cleanItem(parsed)];
+    } catch {
+      // Continue below for legacy database format
+    }
+
+    // Handle legacy format:
+    // [Item 1,Item 2,Item 3]
+    if (trimmed.startsWith("[") && trimmed.endsWith("]")) {
+      const inner = trimmed.slice(1, -1).trim();
+
+      if (!inner) return [];
+
+      return inner
+        .split(/,(?=[A-Z])/)
+        .map(cleanItem)
+        .filter(Boolean);
+    }
+
+    // Handle newline-separated values
+    return trimmed
+      .split("\n")
+      .map(cleanItem)
+      .filter(Boolean);
+  }
+
+  return [cleanItem(value)];
 };
+
+const transformProduct = (p) => ({
+  id: p.id,
+
+  // Basic
+  name: p.name,
+  category: p.category,
+  subCategory: p.sub_category,
+  price: p.price,
+  stock: p.stock,
+
+  // Media
+  image: p.image_url
+    ? (
+        p.image_url.startsWith('http') ||
+        p.image_url.startsWith('data:')
+          ? p.image_url
+          : `http://localhost:5000${p.image_url}`
+      )
+    : p.image,
+
+  image_url: p.image_url
+    ? (
+        p.image_url.startsWith('http') ||
+        p.image_url.startsWith('data:')
+          ? p.image_url
+          : `http://localhost:5000${p.image_url}`
+      )
+    : p.image,
+
+  // Content sections
+  overview: p.description || p.overview,
+  description: p.description || p.overview,
+  whatIs: p.description || p.whatIs,
+  howItWorks: p.howItWorks || p.application_details,
+  whyChoose: p.whyChoose || p.product_advantages,
+  applicationStage:
+    p.application_timing ||
+    p.applicationStage ||
+    p.application_stage ||
+    p.applicationTiming,
+  cropStage:
+    p.crop_stage ||
+    p.cropStage ||
+    p.crop_stages ||
+    null,
+
+  // Structured data
+  keyHighlights: parseArray(p.key_highlights || p.techInfo),
+  cropBenefits: parseArray(p.crop_benefits || p.benefits),
+  productAdvantages: parseArray(p.product_advantages),
+  recommendedCrops: parseArray(p.recommended_crops || p.crops),
+  recommendedDosage: p.recommended_dosage || p.dosage,
+  applicationDetails: p.application_details,
+
+  // Backward compatibility
+  benefits: p.crop_benefits || p.benefits || [],
+  dosage: p.recommended_dosage
+    ? [p.recommended_dosage]
+    : p.dosage || [],
+  crops: p.recommended_crops || p.crops || [],
+  techInfo: p.key_highlights || p.techInfo || [],
+});
 
 const productService = {
+  // Get all products from the FastAPI/PostgreSQL backend
   async getProducts() {
-    try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/products`);
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
-      return data.map(transformProduct);
-    } catch (error) {
-      console.error('API products error:', error);
-      throw error;
+    const data = await api.get('/products/');
+
+    if (!Array.isArray(data)) {
+      throw new Error('Invalid products response from backend');
     }
+
+    return data.map(transformProduct);
   },
 
+  // Get a single product by ID
   async getProductById(id) {
-    try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/products/${id}`);
-      if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-      const data = await response.json();
-      return transformProduct(data);
-    } catch (error) {
-      console.error('API product error:', error);
-      throw error;
+    const data = await api.get(`/products/${id}`);
+
+    if (!data) {
+      throw new Error('Product not found');
     }
+
+    return transformProduct(data);
   },
 };
 

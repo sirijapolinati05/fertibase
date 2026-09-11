@@ -1,8 +1,9 @@
 // Products.jsx – Supabase powered (FINAL)
 import React, { useState, useEffect, useMemo, useRef } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams, useNavigate } from "react-router-dom";
 import { ArrowRight, Loader2, Search } from "lucide-react";
 import ProductModal from "../components/ProductModal";
+import productService from "../api/productService";
 import { useTranslation } from "../i18n/useTranslation";
 import { getLocalizedEntityField } from "../i18n/entityTranslations";
 
@@ -30,6 +31,7 @@ const MAX_MOBILE_FILTERS = 4;
 
 export default function Products() {
   const { language, t, td } = useTranslation();
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -90,24 +92,20 @@ const sectionRef = useRef(null);
   /* ---------------- FETCH PRODUCTS ---------------- */
 
   useEffect(() => {
-    const fetchProducts = async () => {
-      try {
-        const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-        const response = await fetch(`${apiUrl}/products`);
-        if (!response.ok) throw new Error("Failed to fetch products");
-        const data = await response.json();
-        setProducts(data || []);
-      } catch (error) {
-        console.error("Failed to fetch products:", error);
-        setProducts([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchProducts = async () => {
+    try {
+      const data = await productService.getProducts();
+      setProducts(Array.isArray(data) ? data : []);
+    } catch (error) {
+      console.error("Products API error:", error);
+      setProducts([]);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    fetchProducts();
+  fetchProducts();
   }, []);
-
   /* ---------------- CATEGORY COUNTS ---------------- */
 
   const categories = useMemo(() => {
@@ -374,8 +372,7 @@ if (loading) {
       <div
         key={product.id}
         onClick={() => {
-          setSelectedProduct(product);
-          setIsModalOpen(true);
+          navigate(`/products/${product.id}`);
         }}
         className="
     group cursor-pointer
@@ -485,13 +482,7 @@ if (loading) {
     <strong>{getCategoryLabel(activeCategory)}</strong>
   </div>
 )}
-
-      {/* MODAL */}
-      <ProductModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        productData={selectedProduct}
-      />
     </div>
   );
 }
+
