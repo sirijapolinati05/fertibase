@@ -1,11 +1,11 @@
 import { defaultTranslations } from "./defaultTranslations";
 import { bundledTranslations } from "./bundledTranslations";
 import { DEFAULT_LANGUAGE } from "./constants";
+import { API_BASE_URL } from "../lib/apiConfig";
 
 export async function fetchTranslations() {
   try {
-    const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-    const response = await fetch(`${apiUrl}/translations`);
+    const response = await fetch(`${API_BASE_URL}/translations`);
     if (response.ok) {
       const data = await response.json();
       return (data || []).reduce((accumulator, row) => {

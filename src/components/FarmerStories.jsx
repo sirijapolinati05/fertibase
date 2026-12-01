@@ -3,14 +3,10 @@ import { Loader2, PlayCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import FarmerImage from "../assets/Farmer.png";
 import { useTranslation } from "../i18n/useTranslation";
+import { resolveMediaUrl } from "../lib/mediaUrl";
+import { API_BASE_URL } from "../lib/apiConfig";
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api$/, "");
-
-const getImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith("http")) return url;
-  return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+const getImageUrl = (url) => resolveMediaUrl(url);
 
 const filterOptions = [
   { value: "All", label: "All" },
@@ -60,9 +56,7 @@ export default function FarmerStories() {
   useEffect(() => {
     const fetchTestimonials = async () => {
       try {
-        const apiUrl =
-          import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-        const response = await fetch(`${apiUrl}/testimonials`);
+        const response = await fetch(`${API_BASE_URL}/testimonials`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

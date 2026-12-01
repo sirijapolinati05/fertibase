@@ -1,4 +1,5 @@
 import { api } from './api';
+import { resolveMediaUrl } from '../lib/mediaUrl';
 
 /**
  * Map backend product → UI-friendly product
@@ -87,9 +88,6 @@ const parseArray = (value) => {
   return [cleanItem(value)];
 };
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-const SERVER_BASE = API_BASE.replace(/\/api\/?$/, "");
-
 const transformProduct = (p) => ({
   id: p.id,
 
@@ -100,20 +98,9 @@ const transformProduct = (p) => ({
   price: p.price,
   stock: p.stock,
 
-  // Media - fix image URL: only prepend backend base for relative paths
-  image: (() => {
-    const url = p.image_url || p.image;
-    if (!url) return '/placeholder.png';
-    if (url.startsWith('http') || url.startsWith('data:')) return url;
-    return `${SERVER_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
-  })(),
-
-  image_url: (() => {
-    const url = p.image_url || p.image;
-    if (!url) return '/placeholder.png';
-    if (url.startsWith('http') || url.startsWith('data:')) return url;
-    return `${SERVER_BASE}${url.startsWith('/') ? '' : '/'}${url}`;
-  })(),
+  // Media
+  image: resolveMediaUrl(p.image_url || p.image, '/placeholder.png'),
+  image_url: resolveMediaUrl(p.image_url || p.image, '/placeholder.png'),
 
   // Content sections
   overview: p.description || p.overview,

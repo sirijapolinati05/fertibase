@@ -2,6 +2,7 @@ import { useState } from "react";
 import { motion } from "framer-motion";
 import { Mail, Phone, MapPin, Clock } from "lucide-react";
 import { useTranslation } from "../i18n/useTranslation";
+import { API_BASE_URL } from "../lib/apiConfig";
 
 const CONTACT_UI_COPY = {
   te: {
@@ -112,8 +113,7 @@ export default function Contact() {
     setSubmittedSuccess(false);
 
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/contact`, {
+      const response = await fetch(`${API_BASE_URL}/contact`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

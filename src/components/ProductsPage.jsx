@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { Search, Loader2 } from "lucide-react";
 import productService from "../api/productService";
 import { useTranslation } from "../i18n/useTranslation";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 // import { products as fallbackProducts } from "../../data/productsData";
 
 export default function ProductsPage() {
@@ -135,7 +136,7 @@ export default function ProductsPage() {
               <Link to={`/products/${product.id}`} className="block">
                 <div className="aspect-square bg-gradient-to-br from-soil-light to-primary-50 flex items-center justify-center p-4 group-hover:from-primary-50 group-hover:to-primary-100 transition-all duration-300">
                   <img
-                    src={product.image || product.img}
+                    src={resolveMediaUrl(product.image || product.img, "/placeholder.png")}
                     alt={product.name}
                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   />

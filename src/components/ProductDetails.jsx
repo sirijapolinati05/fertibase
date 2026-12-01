@@ -22,6 +22,7 @@ import {
 
 import productService from "../api/productService";
 import { useTranslation } from "../i18n/useTranslation";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
 /**
  * SectionHeading Component
@@ -219,7 +220,7 @@ export default function ProductDetails() {
   }
 
   // Real image URL from image_url column
-  const productImageSrc = product.image_url || product.image;
+  const productImageSrc = resolveMediaUrl(product.image_url || product.image);
 
   // Read product description directly from database column
   const productDescription =
@@ -877,7 +878,7 @@ const benefitsList = (() => {
                   <div className="aspect-square bg-white border border-[#E4D6C0]/50 rounded-[10px] p-4 flex items-center justify-center mb-4 overflow-hidden">
                     {relItem.image_url || relItem.image ? (
                       <img
-                        src={relItem.image_url || relItem.image}
+                        src={resolveMediaUrl(relItem.image_url || relItem.image)}
                         alt={relItem.name}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                       />

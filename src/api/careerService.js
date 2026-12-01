@@ -1,3 +1,5 @@
+import { API_BASE_URL } from '../lib/apiConfig';
+
 const transformJob = (job) => ({
   id: job.id,
 
@@ -33,8 +35,7 @@ const transformJob = (job) => ({
 const careerService = {
   async getCareers() {
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/jobs`);
+      const response = await fetch(`${API_BASE_URL}/jobs`);
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       return data.map(transformJob);
@@ -46,8 +47,7 @@ const careerService = {
 
   async getJobById(id) {
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/jobs/${id}`);
+      const response = await fetch(`${API_BASE_URL}/jobs/${id}`);
       if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
       const data = await response.json();
       return transformJob(data);

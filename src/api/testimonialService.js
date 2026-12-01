@@ -1,3 +1,6 @@
+import { resolveMediaUrl } from '../lib/mediaUrl';
+import { API_BASE_URL } from '../lib/apiConfig';
+
 /**
  * Transform backend testimonial → UI-friendly format
  */
@@ -6,7 +9,7 @@ const transformTestimonial = (t) => ({
   title: t.title,
   name: t.name,
   videoUrl: t.video_url,
-  image: t.image_src || t.image_url,
+  image: resolveMediaUrl(t.image_src || t.image_url),
   area: t.area,
   story: t.description || t.season,        // Farmer story / description
   platform: t.platform || 'youtube',
@@ -16,8 +19,7 @@ const transformTestimonial = (t) => ({
 const testimonialService = {
   async getTestimonials() {
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-      const response = await fetch(`${apiUrl}/testimonials`);
+      const response = await fetch(`${API_BASE_URL}/testimonials`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }

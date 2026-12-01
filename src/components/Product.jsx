@@ -6,14 +6,9 @@ import ProductModal from "../components/ProductModal";
 import productService from "../api/productService";
 import { useTranslation } from "../i18n/useTranslation";
 import { getLocalizedEntityField } from "../i18n/entityTranslations";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api$/, "");
-
-const getImageUrl = (url) => {
-  if (!url) return "/placeholder.png";
-  if (url.startsWith("http")) return url;
-  return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+const getImageUrl = (url) => resolveMediaUrl(url, "/placeholder.png");
 
 /* ---------------- CONSTANTS ---------------- */
 
@@ -422,9 +417,9 @@ if (loading) {
           {/* IMAGE */}
           <div
             className="
-              relative rounded-2xl h-56
-              flex items-center justify-center
-              mb-6 bg-[#fbf5f0] border border-[#ead8cc]
+              relative rounded-2xl aspect-square w-full
+              flex items-center justify-center p-2
+              mb-6 bg-white border border-[#ead8cc]
               overflow-hidden
             "
           >
@@ -432,11 +427,11 @@ if (loading) {
               src={getImageUrl(product.image_url)}
               alt={product.name}
               className="
-                h-full w-full scale-[1.08] object-cover object-center
+                h-full w-full object-contain object-center
                 transition-all duration-500 ease-out
                 group-hover:brightness-105
                 group-hover:contrast-105
-                group-hover:scale-[1.12]
+                group-hover:scale-105
                 group-hover:translate-y-[-2px]
               "
             />

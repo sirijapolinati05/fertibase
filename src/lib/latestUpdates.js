@@ -1,7 +1,8 @@
+import { API_BASE_URL } from "./apiConfig";
+
 export async function fetchLatestUpdate() {
   try {
-    const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-    const response = await fetch(`${apiUrl}/latest-updates`);
+    const response = await fetch(`${API_BASE_URL}/latest-updates`);
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }

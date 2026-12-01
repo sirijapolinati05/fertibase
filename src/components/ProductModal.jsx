@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "../i18n/useTranslation";
+import { resolveMediaUrl } from "../lib/mediaUrl";
 
 export default function ProductModal({ isOpen, onClose, productData }) {
   const { t, td } = useTranslation();
@@ -313,7 +314,7 @@ export default function ProductModal({ isOpen, onClose, productData }) {
     "
   >
     <img
-      src={image_url}
+      src={resolveMediaUrl(image_url)}
       alt={localizedName}
       className="
         max-h-64 object-contain

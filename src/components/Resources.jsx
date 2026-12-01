@@ -8,18 +8,14 @@ import {
 } from "react-icons/fi";
 import { useTranslation } from "../i18n/useTranslation";
 import { getLocalizedEntityField } from "../i18n/entityTranslations";
+import { resolveMediaUrl } from "../lib/mediaUrl";
+import { API_BASE_URL } from "../lib/apiConfig";
 
 /* ----------------------------- HELPERS ----------------------------- */
 
 const normalize = (v) => (v ?? "").toLowerCase().replace(/\s|_/g, "");
 
-const BASE_URL = (import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api").replace(/\/api$/, "");
-
-const getImageUrl = (url) => {
-  if (!url) return null;
-  if (url.startsWith("http")) return url;
-  return `${BASE_URL}${url.startsWith('/') ? '' : '/'}${url}`;
-};
+const getImageUrl = (url) => resolveMediaUrl(url);
 
 /* ----------------------------- COMPONENT ----------------------------- */
 
@@ -146,7 +142,7 @@ export default function Resources() {
 
     const url =
       langImage ||
-      item.file_url ||
+      getImageUrl(item.file_url) ||
       item.video_url ||
       window.location.href;
 
@@ -169,8 +165,7 @@ export default function Resources() {
   useEffect(() => {
     const fetchResources = async () => {
       try {
-        const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
-        const response = await fetch(`${apiUrl}/resources`);
+        const response = await fetch(`${API_BASE_URL}/resources`);
         if (!response.ok) throw new Error("Failed to fetch resources");
         const data = await response.json();
         setResources(data || []);
@@ -811,7 +806,7 @@ export default function Resources() {
 
             {readMoreItem.file_url && (
               <a
-                href={readMoreItem.file_url}
+                href={getImageUrl(readMoreItem.file_url)}
                 download
                 className="inline-flex items-center gap-2 bg-[#6B412E] text-white px-5 py-2 rounded-xl font-semibold"
               >

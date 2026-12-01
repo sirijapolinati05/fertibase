@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { useTranslation } from "../i18n/useTranslation";
 import { getLocalizedEntityField } from "../i18n/entityTranslations";
+import { API_BASE_URL } from "../lib/apiConfig";
 
 const INITIAL_FORM = {
   full_name: "",
@@ -94,7 +95,7 @@ export default function ApplyForm({ close, jobId, job }) {
     setOtpError("");
     setIsVerifyingEmail(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+      const apiUrl = API_BASE_URL;
       const response = await fetch(`${apiUrl}/auth/send-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -124,7 +125,7 @@ export default function ApplyForm({ close, jobId, job }) {
     setOtpError("");
     setIsVerifyingEmail(true);
     try {
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+      const apiUrl = API_BASE_URL;
       const response = await fetch(`${apiUrl}/auth/verify-otp`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -204,7 +205,7 @@ export default function ApplyForm({ close, jobId, job }) {
       formData.append("cover_note", finalCoverNote);
       formData.append("resume", resume);
 
-      const apiUrl = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api";
+      const apiUrl = API_BASE_URL;
       const response = await fetch(`${apiUrl}/applications/apply`, {
         method: "POST",
         body: formData,

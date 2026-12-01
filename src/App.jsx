@@ -12,7 +12,6 @@ import Layout from "../layout";
 import CareerPage from "./components/CareerPage";
 import JobDetails from "./components/JobDetails";
 import Product from "./components/Product";
-// import ProductAutoDetails from "./components/ProductAutoDetails";
 import Resources from "./components/Resources";
 import ScrollToTop from "./components/ScrollToTop";
 import { useTranslation } from "./i18n/useTranslation";
@@ -51,7 +50,6 @@ function App() {
         <Route path="solutions" element={<Services />} />
         <Route path="product" element={<Product />} />
         <Route path="products/:id" element={<ProductDetails />} />
-        {/* <Route path="product/:slug" element={<ProductAutoDetails />} /> */}
         <Route path="CareerPage" element={<CareerPage />} />
         <Route path="/careers/:id" element={<JobDetails />} />
       </Route>
